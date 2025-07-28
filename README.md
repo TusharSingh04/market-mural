@@ -45,11 +45,11 @@ npm run dev
 🔄 Real-time Binance API Integration
 Market Mural fetches live crypto data from the Binance public API, such as:
 
-✅ Latest ticker prices
+ Latest ticker prices
 
-✅ Historical candlestick (kline) data
+ Historical candlestick (kline) data
 
-✅ Volume and liquidity metrics
+ Volume and liquidity metrics
 
 🌟 Potential Enhancements
 
