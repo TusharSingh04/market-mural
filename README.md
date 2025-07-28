@@ -1,6 +1,6 @@
 # 📈 Market Mural
 
-**Market Mural** is a TypeScript + React-based financial dashboard that uses an interactive calendar interface to visualize key metrics like **historical volatility**, **liquidity**, and **instrument performance** across day, week, and month views. The goal is to provide an intuitive, visual approach to analyzing financial data trends over time.
+**Market Mural** is a TypeScript-based interactive financial dashboard that visualizes **historical volatility**, **liquidity**, and **performance trends** of financial instruments using an intuitive calendar-based UI. It fetches **real-time crypto market data from Binance** and enables users to explore trends across day, week, and month views.
 
 ---
 
@@ -11,6 +11,7 @@
 - 🔄 View toggles (daily/weekly/monthly)
 - 💡 Tooltip-based insights on hover
 - ⚙️ Modular TypeScript components
+- **Binance Public API** (real-time crypto market data)
 
 ---
 
@@ -40,6 +41,16 @@ npm install
 ```bash
 npm run dev
 ```
+
+🔄 Real-time Binance API Integration
+Market Mural fetches live crypto data from the Binance public API, such as:
+
+✅ Latest ticker prices
+
+✅ Historical candlestick (kline) data
+
+✅ Volume and liquidity metrics
+
 🌟 Potential Enhancements
 
 Theme support (dark/light mode)
