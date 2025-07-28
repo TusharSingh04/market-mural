@@ -43,5 +43,7 @@ npm run dev
 🌟 Potential Enhancements
 
 Theme support (dark/light mode)
+
 Data export options (CSV, PNG)
+
 Enhanced filtering and zoom
