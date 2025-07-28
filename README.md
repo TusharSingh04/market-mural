@@ -42,7 +42,8 @@ npm install
 npm run dev
 ```
 
-🔄 Real-time Binance API Integration
+🔄 **Real-time Binance API Integration**
+
 Market Mural fetches live crypto data from the Binance public API, such as:
 
  Latest ticker prices
