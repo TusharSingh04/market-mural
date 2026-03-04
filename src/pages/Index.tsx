@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { FinancialCalendar } from '@/components/FinancialCalendar/FinancialCalendar';
 import { CalendarControls } from '@/components/FinancialCalendar/CalendarControls';
+import { PriceAlerts } from '@/components/FinancialCalendar/PriceAlerts';
 import { ReportData } from '@/components/FinancialCalendar/ReportGenerator';
-import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { TrendingUp, Activity, BarChart3, Calendar } from 'lucide-react';
+import { ThemeToggle } from '@/components/theme-toggle';
+import { Activity, BarChart3, Calendar } from 'lucide-react';
+import { binanceApi } from '@/services/binanceApi';
 
 interface FilterState {
   showVolatility: boolean;
@@ -25,11 +27,37 @@ const Index = () => {
   });
   const [showReport, setShowReport] = useState(false);
   const [showChart, setShowChart] = useState(false);
+  const [showIndicators, setShowIndicators] = useState(false);
+  const [currentPrice, setCurrentPrice] = useState(0);
+  const [reportData, setReportData] = useState<ReportData | undefined>(undefined);
+
+  // Callback to receive reportData from FinancialCalendar
+  const handleReportDataChange = useCallback((data: ReportData) => {
+    setReportData(data);
+  }, []);
+
+  // Fetch current price for the selected symbol
+  useEffect(() => {
+    const fetchPrice = async () => {
+      try {
+        const data = await binanceApi.getTicker24hr(selectedSymbol);
+        if (data.length > 0) {
+          setCurrentPrice(data[0].price);
+        }
+      } catch (error) {
+        console.error('Error fetching price:', error);
+      }
+    };
+
+    fetchPrice();
+    const interval = setInterval(fetchPrice, 30000); // Update every 30 seconds
+    return () => clearInterval(interval);
+  }, [selectedSymbol]);
 
   return (
-    <div className="min-h-screen bg-background">
-      {/* Header */}
-      <div className="border-b border-border bg-card/50 backdrop-blur-sm sticky top-0 z-40">
+    <div className="h-screen flex flex-col overflow-hidden bg-background">
+      {/* Fixed Header */}
+      <header className="flex-shrink-0 border-b border-border bg-card/50 backdrop-blur-sm z-40">
         <div className="container mx-auto px-6 py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
@@ -38,7 +66,7 @@ const Index = () => {
               </div>
               <div>
                 <h1 className="text-2xl font-bold text-foreground">
-                  Financial Calendar
+                  Market Mural
                 </h1>
                 <p className="text-sm text-muted-foreground">
                   Interactive volatility, liquidity & performance visualization
@@ -55,75 +83,53 @@ const Index = () => {
                 <Calendar className="w-3 h-3" />
                 Multi-timeframe
               </Badge>
+              <ThemeToggle />
             </div>
           </div>
         </div>
-      </div>
+      </header>
 
-      {/* Main Content */}
-      <div className="container mx-auto px-6 py-8">
-        <div className="grid grid-cols-12 gap-6">
-          {/* Controls Sidebar */}
-          <div className="col-span-12 lg:col-span-3">
-            <CalendarControls
-              symbol={selectedSymbol}
-              onSymbolChange={setSelectedSymbol}
-              filters={filters}
-              onFiltersChange={setFilters}
-              onShowReport={() => setShowReport(true)}
-              onShowChart={() => setShowChart(true)}
-              className="sticky top-24"
-            />
-          </div>
+      {/* Main Content - Fixed height with scrollable panels */}
+      <main className="flex-1 overflow-hidden">
+        <div className="h-full container mx-auto px-6 py-4">
+          <div className="h-full grid grid-cols-12 gap-6">
+            {/* Left Sidebar - Scrollable */}
+            <aside className="col-span-12 lg:col-span-3 h-full overflow-y-auto scrollbar-thin scrollbar-thumb-border scrollbar-track-transparent pr-2">
+              <div className="space-y-6 pb-6">
+                <CalendarControls
+                  symbol={selectedSymbol}
+                  onSymbolChange={setSelectedSymbol}
+                  filters={filters}
+                  onFiltersChange={setFilters}
+                  reportData={reportData}
+                  onShowReport={() => setShowReport(true)}
+                  onShowChart={() => setShowChart(true)}
+                  onShowIndicators={() => setShowIndicators(true)}
+                />
+                
+                {/* Price Alerts */}
+                <PriceAlerts
+                  symbol={selectedSymbol}
+                  currentPrice={currentPrice}
+                />
+              </div>
+            </aside>
 
-          {/* Calendar Main Area */}
-          <div className="col-span-12 lg:col-span-9">
-            <FinancialCalendar symbol={selectedSymbol} filters={filters} />
+            {/* Main Calendar Area - Scrollable */}
+            <section className="col-span-12 lg:col-span-9 h-full overflow-y-auto scrollbar-thin scrollbar-thumb-border scrollbar-track-transparent pr-2">
+              <div className="pb-6">
+                <FinancialCalendar 
+                  symbol={selectedSymbol} 
+                  filters={filters}
+                  showIndicators={showIndicators}
+                  onCloseIndicators={() => setShowIndicators(false)}
+                  onReportDataChange={handleReportDataChange}
+                />
+              </div>
+            </section>
           </div>
         </div>
-
-        {/* Feature Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-8">
-          <Card className="p-6 bg-card border-border shadow-card">
-            <div className="flex items-center gap-3 mb-3">
-              <div className="p-2 bg-gain/10 rounded-lg">
-                <TrendingUp className="w-5 h-5 text-gain" />
-              </div>
-              <h3 className="font-semibold">Volatility Analysis</h3>
-            </div>
-            <p className="text-sm text-muted-foreground">
-              Real-time volatility tracking with color-coded heatmaps. 
-              Visualize market stability and identify high-risk periods.
-            </p>
-          </Card>
-
-          <Card className="p-6 bg-card border-border shadow-card">
-            <div className="flex items-center gap-3 mb-3">
-              <div className="p-2 bg-primary/10 rounded-lg">
-                <Activity className="w-5 h-5 text-primary" />
-              </div>
-              <h3 className="font-semibold">Liquidity Insights</h3>
-            </div>
-            <p className="text-sm text-muted-foreground">
-              Monitor trading volume and market liquidity patterns. 
-              Understand market depth and trading opportunities.
-            </p>
-          </Card>
-
-          <Card className="p-6 bg-card border-border shadow-card">
-            <div className="flex items-center gap-3 mb-3">
-              <div className="p-2 bg-warning/10 rounded-lg">
-                <BarChart3 className="w-5 h-5 text-warning" />
-              </div>
-              <h3 className="font-semibold">Performance Tracking</h3>
-            </div>
-            <p className="text-sm text-muted-foreground">
-              Track daily, weekly, and monthly performance metrics. 
-              Compare returns and identify trending patterns.
-            </p>
-          </Card>
-        </div>
-      </div>
+      </main>
     </div>
   );
 };

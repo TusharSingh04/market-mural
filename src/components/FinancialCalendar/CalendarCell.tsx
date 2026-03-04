@@ -37,14 +37,91 @@ interface CalendarCellProps {
 
 export const CalendarCell = ({ data, onClick, viewMode, filters }: CalendarCellProps) => {
   const [isHovered, setIsHovered] = useState(false);
+  const colorScheme = filters?.colorScheme || 'default';
+
+  // Color scheme configurations
+  const colorSchemes = {
+    default: {
+      volatilityLow: 'bg-volatility-low/20 border-volatility-low',
+      volatilityMediumLow: 'bg-volatility-medium-low/20 border-volatility-medium-low',
+      volatilityMedium: 'bg-volatility-medium/20 border-volatility-medium',
+      volatilityMediumHigh: 'bg-volatility-medium-high/20 border-volatility-medium-high',
+      volatilityHigh: 'bg-volatility-high/20 border-volatility-high',
+      volatilityBarLow: 'bg-volatility-low',
+      volatilityBarMediumLow: 'bg-volatility-medium-low',
+      volatilityBarMedium: 'bg-volatility-medium',
+      volatilityBarMediumHigh: 'bg-volatility-medium-high',
+      volatilityBarHigh: 'bg-volatility-high',
+      gain: 'text-gain',
+      loss: 'text-loss',
+      neutral: 'text-neutral',
+    },
+    'high-contrast': {
+      volatilityLow: 'bg-emerald-500/30 border-emerald-500',
+      volatilityMediumLow: 'bg-yellow-500/30 border-yellow-500',
+      volatilityMedium: 'bg-orange-500/30 border-orange-500',
+      volatilityMediumHigh: 'bg-red-500/30 border-red-500',
+      volatilityHigh: 'bg-red-700/30 border-red-700',
+      volatilityBarLow: 'bg-emerald-500',
+      volatilityBarMediumLow: 'bg-yellow-500',
+      volatilityBarMedium: 'bg-orange-500',
+      volatilityBarMediumHigh: 'bg-red-500',
+      volatilityBarHigh: 'bg-red-700',
+      gain: 'text-emerald-400',
+      loss: 'text-red-400',
+      neutral: 'text-gray-400',
+    },
+    colorblind: {
+      // Using blue/orange for colorblind-friendly palette
+      volatilityLow: 'bg-blue-400/20 border-blue-400',
+      volatilityMediumLow: 'bg-blue-300/20 border-blue-300',
+      volatilityMedium: 'bg-amber-400/20 border-amber-400',
+      volatilityMediumHigh: 'bg-orange-400/20 border-orange-400',
+      volatilityHigh: 'bg-orange-600/20 border-orange-600',
+      volatilityBarLow: 'bg-blue-400',
+      volatilityBarMediumLow: 'bg-blue-300',
+      volatilityBarMedium: 'bg-amber-400',
+      volatilityBarMediumHigh: 'bg-orange-400',
+      volatilityBarHigh: 'bg-orange-600',
+      gain: 'text-blue-400',
+      loss: 'text-orange-500',
+      neutral: 'text-gray-400',
+    },
+    dark: {
+      volatilityLow: 'bg-teal-600/30 border-teal-500',
+      volatilityMediumLow: 'bg-lime-600/30 border-lime-500',
+      volatilityMedium: 'bg-amber-600/30 border-amber-500',
+      volatilityMediumHigh: 'bg-rose-600/30 border-rose-500',
+      volatilityHigh: 'bg-rose-800/30 border-rose-700',
+      volatilityBarLow: 'bg-teal-500',
+      volatilityBarMediumLow: 'bg-lime-500',
+      volatilityBarMedium: 'bg-amber-500',
+      volatilityBarMediumHigh: 'bg-rose-500',
+      volatilityBarHigh: 'bg-rose-700',
+      gain: 'text-teal-400',
+      loss: 'text-rose-400',
+      neutral: 'text-slate-400',
+    },
+  };
+
+  const colors = colorSchemes[colorScheme as keyof typeof colorSchemes] || colorSchemes.default;
 
   const getVolatilityColor = (volatility?: number) => {
     if (!volatility) return 'bg-muted';
-    if (volatility < 10) return 'bg-volatility-low/20 border-volatility-low';
-    if (volatility < 20) return 'bg-volatility-medium-low/20 border-volatility-medium-low';
-    if (volatility < 35) return 'bg-volatility-medium/20 border-volatility-medium';
-    if (volatility < 50) return 'bg-volatility-medium-high/20 border-volatility-medium-high';
-    return 'bg-volatility-high/20 border-volatility-high';
+    if (volatility < 10) return colors.volatilityLow;
+    if (volatility < 20) return colors.volatilityMediumLow;
+    if (volatility < 35) return colors.volatilityMedium;
+    if (volatility < 50) return colors.volatilityMediumHigh;
+    return colors.volatilityHigh;
+  };
+
+  const getVolatilityBarColor = (volatility?: number) => {
+    if (!volatility) return 'bg-muted';
+    if (volatility < 10) return colors.volatilityBarLow;
+    if (volatility < 20) return colors.volatilityBarMediumLow;
+    if (volatility < 35) return colors.volatilityBarMedium;
+    if (volatility < 50) return colors.volatilityBarMediumHigh;
+    return colors.volatilityBarHigh;
   };
 
   const getPerformanceIndicator = (performance?: number) => {
@@ -52,14 +129,14 @@ export const CalendarCell = ({ data, onClick, viewMode, filters }: CalendarCellP
     
     if (performance > 0) {
       return (
-        <div className="flex items-center text-gain text-xs">
+        <div className={cn("flex items-center text-xs", colors.gain)}>
           <ChevronUp className="w-3 h-3" />
           <span>{performance.toFixed(1)}%</span>
         </div>
       );
     } else if (performance < 0) {
       return (
-        <div className="flex items-center text-loss text-xs">
+        <div className={cn("flex items-center text-xs", colors.loss)}>
           <ChevronDown className="w-3 h-3" />
           <span>{Math.abs(performance).toFixed(1)}%</span>
         </div>
@@ -67,7 +144,7 @@ export const CalendarCell = ({ data, onClick, viewMode, filters }: CalendarCellP
     }
     
     return (
-      <div className="flex items-center text-neutral text-xs">
+      <div className={cn("flex items-center text-xs", colors.neutral)}>
         <span>0.0%</span>
       </div>
     );
@@ -104,8 +181,8 @@ export const CalendarCell = ({ data, onClick, viewMode, filters }: CalendarCellP
           <div className="flex justify-between">
             <span>Performance:</span>
             <span className={cn(
-              data.performance > 0 ? 'text-gain' : 
-              data.performance < 0 ? 'text-loss' : 'text-neutral'
+              data.performance > 0 ? colors.gain : 
+              data.performance < 0 ? colors.loss : colors.neutral
             )}>
               {data.performance > 0 ? '+' : ''}{data.performance.toFixed(2)}%
             </span>
@@ -220,11 +297,7 @@ export const CalendarCell = ({ data, onClick, viewMode, filters }: CalendarCellP
                 <div
                   className={cn(
                     "h-full rounded-full transition-all duration-300",
-                    data.volatility < 10 ? "bg-volatility-low" :
-                    data.volatility < 20 ? "bg-volatility-medium-low" :
-                    data.volatility < 35 ? "bg-volatility-medium" :
-                    data.volatility < 50 ? "bg-volatility-medium-high" :
-                    "bg-volatility-high"
+                    getVolatilityBarColor(data.volatility)
                   )}
                   style={{ width: `${Math.min(100, (data.volatility / 100) * 100)}%` }}
                 />

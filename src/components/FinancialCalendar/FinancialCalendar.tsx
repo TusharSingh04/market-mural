@@ -5,11 +5,14 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { CalendarCell, CalendarCellData } from './CalendarCell';
+import { CalendarSkeleton } from './CalendarSkeleton';
 import { DataPanel } from './DataPanel';
 import { PriceChart } from './PriceChart';
+import { TechnicalIndicatorsPanel } from './TechnicalIndicatorsPanel';
 import { ReportGenerator, ReportData } from './ReportGenerator';
 import { cn } from '@/lib/utils';
 import { binanceApi, CryptoData, KlineData } from '@/services/binanceApi';
+import { PriceData } from '@/services/technicalIndicators';
 
 export type ViewMode = 'day' | 'week' | 'month';
 
@@ -25,9 +28,12 @@ interface FinancialCalendarProps {
   symbol?: string;
   filters?: FilterState;
   className?: string;
+  showIndicators?: boolean;
+  onCloseIndicators?: () => void;
+  onReportDataChange?: (data: ReportData) => void;
 }
 
-export const FinancialCalendar = ({ symbol = 'BTCUSDT', filters, className }: FinancialCalendarProps) => {
+export const FinancialCalendar = ({ symbol = 'BTCUSDT', filters, className, showIndicators, onCloseIndicators, onReportDataChange }: FinancialCalendarProps) => {
   const [currentDate, setCurrentDate] = useState(new Date());
   const [viewMode, setViewMode] = useState<ViewMode>('month');
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
@@ -38,6 +44,24 @@ export const FinancialCalendar = ({ symbol = 'BTCUSDT', filters, className }: Fi
   const [showReport, setShowReport] = useState(false);
   const [showChart, setShowChart] = useState(false);
   const [reportText, setReportText] = useState<string>('');
+
+  // Convert kline data to price data for technical indicators
+  const priceData: PriceData[] = useMemo(() => {
+    return klineData.map(k => ({
+      date: new Date(k.openTime),
+      open: k.open,
+      high: k.high,
+      low: k.low,
+      close: k.close,
+      volume: k.volume
+    })).sort((a, b) => a.date.getTime() - b.date.getTime());
+  }, [klineData]);
+
+  const currentPrice = useMemo(() => {
+    if (cryptoData.length > 0) return cryptoData[0].price;
+    if (priceData.length > 0) return priceData[priceData.length - 1].close;
+    return 0;
+  }, [cryptoData, priceData]);
 
   // Fetch data on component mount and when symbol changes
   useEffect(() => {
@@ -171,6 +195,13 @@ export const FinancialCalendar = ({ symbol = 'BTCUSDT', filters, className }: Fi
     selectedCell
   }), [viewMode, currentDate, symbol, calendarData, selectedCell]);
 
+  // Notify parent of reportData changes
+  useEffect(() => {
+    if (onReportDataChange) {
+      onReportDataChange(reportData);
+    }
+  }, [reportData, onReportDataChange]);
+
   // Keyboard navigation
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -250,6 +281,15 @@ export const FinancialCalendar = ({ symbol = 'BTCUSDT', filters, className }: Fi
   };
 
   const weekDays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+  // Show skeleton while loading
+  if (isLoading) {
+    return (
+      <div className={cn("flex gap-6", className)}>
+        <CalendarSkeleton viewMode={viewMode} />
+      </div>
+    );
+  }
 
   return (
     <div className={cn("flex gap-6", className)}>
@@ -483,16 +523,6 @@ export const FinancialCalendar = ({ symbol = 'BTCUSDT', filters, className }: Fi
             </div>
           </div>
         )}
-
-        {/* Loading state */}
-        {isLoading && (
-          <div className="flex items-center justify-center py-12">
-            <div className="flex items-center gap-2 text-muted-foreground">
-              <BarChart3 className="w-5 h-5 animate-pulse" />
-              <span>Loading market data...</span>
-            </div>
-          </div>
-        )}
       </Card>
 
       {/* Data Panel */}
@@ -533,6 +563,16 @@ export const FinancialCalendar = ({ symbol = 'BTCUSDT', filters, className }: Fi
             onClose={handleCloseChart}
           />
         </div>
+      )}
+
+      {/* Technical Indicators Panel */}
+      {showIndicators && priceData.length > 0 && (
+        <TechnicalIndicatorsPanel
+          priceData={priceData}
+          currentPrice={currentPrice}
+          symbol={symbol}
+          onClose={onCloseIndicators}
+        />
       )}
     </div>
   );
