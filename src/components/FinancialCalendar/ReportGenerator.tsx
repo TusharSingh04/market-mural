@@ -551,4 +551,146 @@ Volatility-Adjusted Return: ${this.getVolatilityAdjustedReturn(monthPerformance,
       throw new Error('Failed to generate PDF report');
     }
   }
+
+  // CSV Export functionality
+  static exportToCSV(data: ReportData): void {
+    const { calendarData, symbol, viewMode, currentDate } = data;
+    const validData = calendarData.filter(d => !d.isFutureWithoutData);
+
+    // CSV headers
+    const headers = [
+      'Date',
+      'Open',
+      'High',
+      'Low',
+      'Close',
+      'Volume',
+      'Performance (%)',
+      'Volatility (%)',
+      'Liquidity'
+    ];
+
+    // Convert data to CSV rows
+    const rows = validData.map(d => [
+      format(d.date, 'yyyy-MM-dd'),
+      d.open?.toFixed(2) ?? '',
+      d.high?.toFixed(2) ?? '',
+      d.low?.toFixed(2) ?? '',
+      d.close?.toFixed(2) ?? '',
+      d.volume?.toFixed(0) ?? '',
+      d.performance?.toFixed(4) ?? '',
+      d.volatility?.toFixed(4) ?? '',
+      d.liquidity?.toFixed(2) ?? ''
+    ]);
+
+    // Combine headers and rows
+    const csvContent = [
+      headers.join(','),
+      ...rows.map(row => row.join(','))
+    ].join('\n');
+
+    // Create and trigger download  
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    
+    link.setAttribute('href', url);
+    link.setAttribute('download', `${symbol}_${viewMode}_data_${format(currentDate, 'yyyy-MM-dd')}.csv`);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  }
+
+  // Export summary statistics as CSV
+  static exportSummaryCSV(data: ReportData): void {
+    const { calendarData, symbol, viewMode, currentDate } = data;
+    const validData = calendarData.filter(d => !d.isFutureWithoutData);
+
+    if (validData.length === 0) {
+      console.warn('No data available for export');
+      return;
+    }
+
+    // Calculate summary statistics
+    const avgVolatility = validData.reduce((sum, d) => sum + (d.volatility || 0), 0) / validData.length;
+    const avgPerformance = validData.reduce((sum, d) => sum + (d.performance || 0), 0) / validData.length;
+    const totalVolume = validData.reduce((sum, d) => sum + (d.volume || 0), 0);
+    const winRate = this.getWinRate(validData);
+    const maxDrawdown = this.getMaxDrawdownValue(validData);
+    
+    const prices = validData.filter(d => d.close !== undefined).map(d => d.close!);
+    const highs = validData.filter(d => d.high !== undefined).map(d => d.high!);
+    const lows = validData.filter(d => d.low !== undefined).map(d => d.low!);
+
+    const summaryData = [
+      ['Metric', 'Value'],
+      ['Symbol', symbol],
+      ['View Mode', viewMode],
+      ['Report Date', format(currentDate, 'yyyy-MM-dd')],
+      ['Data Points', validData.length.toString()],
+      [''],  // Empty row for spacing
+      ['PRICE METRICS', ''],
+      ['Start Price', prices.length > 0 ? prices[0].toFixed(2) : 'N/A'],
+      ['End Price', prices.length > 0 ? prices[prices.length - 1].toFixed(2) : 'N/A'],
+      ['Highest Price', highs.length > 0 ? Math.max(...highs).toFixed(2) : 'N/A'],
+      ['Lowest Price', lows.length > 0 ? Math.min(...lows).toFixed(2) : 'N/A'],
+      [''],
+      ['PERFORMANCE METRICS', ''],
+      ['Average Daily Return (%)', avgPerformance.toFixed(4)],
+      ['Win Rate (%)', winRate.toFixed(2)],
+      ['Maximum Drawdown (%)', maxDrawdown.toFixed(2)],
+      ['Sharpe Ratio', this.calculateSharpeRatio(validData)],
+      [''],
+      ['VOLATILITY METRICS', ''],
+      ['Average Volatility (%)', avgVolatility.toFixed(4)],
+      ['Volatility Range', this.getVolatilityRange(validData)],
+      ['Volatility Trend', this.getVolatilityTrend(validData)],
+      [''],
+      ['VOLUME METRICS', ''],
+      ['Total Volume', totalVolume.toLocaleString()],
+      ['Average Daily Volume', (totalVolume / validData.length).toLocaleString()],
+      ['Liquidity Assessment', this.getWeeklyLiquidityAssessment(validData)]
+    ];
+
+    const csvContent = summaryData.map(row => row.join(',')).join('\n');
+
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(blob);
+    
+    link.setAttribute('href', url);
+    link.setAttribute('download', `${symbol}_${viewMode}_summary_${format(currentDate, 'yyyy-MM-dd')}.csv`);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  }
+
+  // Export chart data as PNG
+  static async exportChartAsPNG(elementId: string, fileName: string): Promise<void> {
+    const element = document.getElementById(elementId);
+    if (!element) {
+      throw new Error('Element not found');
+    }
+
+    try {
+      const canvas = await html2canvas(element, {
+        scale: 2,
+        useCORS: true,
+        allowTaint: true,
+        backgroundColor: null
+      });
+
+      const link = document.createElement('a');
+      link.download = `${fileName}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    } catch (error) {
+      console.error('Error exporting chart:', error);
+      throw new Error('Failed to export chart as PNG');
+    }
+  }
 }
